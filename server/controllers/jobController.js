@@ -108,7 +108,7 @@ export const closeJob = asyncHandler(async (req, res) => {
   const job = await Job.findOneAndUpdate(
     { _id: req.params.id, recruiterId: req.user._id, status: { $in: ["pending", "active", "suspended"] } },
     { status: "closed" },
-    { new: true }
+    { returnDocument: "after" }
   );
 
   if (!job) {

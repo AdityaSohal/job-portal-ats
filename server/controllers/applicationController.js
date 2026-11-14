@@ -176,7 +176,7 @@ export const respondToOffer = asyncHandler(async (req, res) => {
         $expr: { $lt: [{ $ifNull: ["$hiredCount", 0] }, { $ifNull: ["$openings", 1] }] },
       },
       { $inc: { hiredCount: 1 } },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!reserved) throw new ApiError(409, "This position has already been filled");
   }

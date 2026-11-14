@@ -108,7 +108,7 @@ export const blockUser = asyncHandler(async (req, res) => {
   const user = await User.findOneAndUpdate(
     { _id: target._id, isBlocked: { $ne: true } },
     { $set: set },
-    { new: true }
+    { returnDocument: "after" }
   ).select(FIELDS);
   if (!user) throw new ApiError(409, "This user is already blocked");
 
@@ -136,7 +136,7 @@ export const unblockUser = asyncHandler(async (req, res) => {
   const user = await User.findOneAndUpdate(
     { _id: target._id, isBlocked: true },
     { $set: { isBlocked: false }, $unset: { blockedReason: "", blockedAt: "" } },
-    { new: true }
+    { returnDocument: "after" }
   ).select(FIELDS);
   if (!user) throw new ApiError(409, "This user is not blocked");
 

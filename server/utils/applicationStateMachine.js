@@ -18,7 +18,7 @@ export const moveStage = async (application, to, userId, { note, feedback } = {}
   const updated = await Application.findOneAndUpdate(
     { _id: application._id, stage: application.stage },
     { $set: { stage: to }, $push: { stageHistory: entry } },
-    { new: true }
+    { returnDocument: "after" }
   );
 
   if (!updated) {

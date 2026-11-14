@@ -82,7 +82,7 @@ const checkOtp = async (email, purpose, otp) => {
       [f.attempts]: { $lt: OTP_MAX_ATTEMPTS },
     },
     { $inc: { [f.attempts]: 1 } },
-    { new: true }
+    { returnDocument: "after" }
   ).select(`+${f.hash}`);
 
   if (!user) return null;

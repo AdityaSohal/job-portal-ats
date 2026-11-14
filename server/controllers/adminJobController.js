@@ -66,7 +66,7 @@ export const approveJob = asyncHandler(async (req, res) => {
       reviewedAt: new Date(),
       $unset: { rejectionReason: "" },
     },
-    { new: true }
+    { returnDocument: "after" }
   );
 
   if (!job) throw new ApiError(409, "Only pending jobs with a future deadline can be approved");
@@ -87,7 +87,7 @@ export const rejectJob = asyncHandler(async (req, res) => {
       reviewedBy: req.user._id,
       reviewedAt: new Date(),
     },
-    { new: true }
+    { returnDocument: "after" }
   );
 
   if (!job) {

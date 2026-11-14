@@ -46,7 +46,7 @@ export const approveCompany = asyncHandler(async (req, res) => {
       reviewedAt: new Date(),
       $unset: { rejectionReason: "" },
     },
-    { new: true }
+    { returnDocument: "after" }
   );
 
   if (!company) {
@@ -75,7 +75,7 @@ export const rejectCompany = asyncHandler(async (req, res) => {
       reviewedBy: req.user._id,
       reviewedAt: new Date(),
     },
-    { new: true }
+    { returnDocument: "after" }
   );
 
   if (!company) {

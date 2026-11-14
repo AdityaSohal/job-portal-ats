@@ -124,7 +124,7 @@ export const cancelInterview = asyncHandler(async (req, res) => {
   const interview = await Interview.findOneAndUpdate(
     { _id: req.params.id, recruiterId: req.user._id, open: true },
     { $set: { status: "cancelled", open: false } },
-    { new: true }
+    { returnDocument: "after" }
   );
 
   if (!interview) {
@@ -141,7 +141,7 @@ export const completeInterview = asyncHandler(async (req, res) => {
   const interview = await Interview.findOneAndUpdate(
     { _id: req.params.id, recruiterId: req.user._id, open: true, scheduledAt: { $lte: new Date() } },
     { $set: { status: "completed", open: false } },
-    { new: true }
+    { returnDocument: "after" }
   );
 
   if (!interview) {
@@ -161,7 +161,7 @@ const candidateAction = async (req, allowedStatuses, update) => {
       scheduledAt: { $gt: new Date() },
     },
     { $set: update },
-    { new: true }
+    { returnDocument: "after" }
   );
 
   if (!interview) {
