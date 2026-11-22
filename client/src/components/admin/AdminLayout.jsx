@@ -9,6 +9,7 @@ const TABS = [
   { to: "/admin/jobs", label: "Jobs", queue: "jobs" },
   { to: "/admin/users", label: "Users" },
   { to: "/admin/audit", label: "Audit log" },
+  { to: "/admin/settings", label: "Settings" },
 ];
 
 export default function AdminLayout() {

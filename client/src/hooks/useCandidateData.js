@@ -12,12 +12,12 @@ export function useProfile() {
   });
 }
 
-// The 50 most recent applications: enough to show "Applied" on a job page
-export function useMyApplications() {
+// The candidate's application for one job (null if they haven't applied), however many applications they have
+export function useApplicationForJob(jobId) {
   const enabled = useAuth((s) => s.user?.role) === "candidate";
   return useQuery({
-    queryKey: ["my-applications", "recent"],
-    queryFn: async () => (await api.get("/applications/me", { params: { limit: 50 } })).data.items,
+    queryKey: ["my-applications", "job", jobId],
+    queryFn: async () => (await api.get("/applications/me", { params: { jobId, limit: 1 } })).data.items[0] ?? null,
     enabled,
   });
 }

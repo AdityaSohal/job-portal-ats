@@ -1,10 +1,21 @@
-const TZ = process.env.ANALYTICS_TZ || "Asia/Kolkata";
+const DEFAULT_TZ = process.env.EMAIL_TZ || process.env.ANALYTICS_TZ || "Asia/Kolkata";
 
 const esc = (s = "") =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-const formatWhen = (date) =>
-  `${new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeStyle: "short", timeZone: TZ }).format(new Date(date))} (${TZ})`;
+// Shown in the time zone of whoever scheduled the interview, and labelled with it
+const formatWhen = (date, tz) => {
+  const zones = [tz, DEFAULT_TZ].filter(Boolean);
+  for (const zone of zones) {
+    try {
+      const text = new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeStyle: "short", timeZone: zone }).format(new Date(date));
+      return `${text} (${zone})`;
+    } catch {
+      // unknown zone: try the default
+    }
+  }
+  return new Date(date).toISOString();
+};
 
 const mail = (subject, paragraphs) => {
   const parts = paragraphs.filter(Boolean);
@@ -21,7 +32,7 @@ const mail = (subject, paragraphs) => {
 
 const details = (iv) =>
   [
-    `When: ${formatWhen(iv.scheduledAt)}`,
+    `When: ${formatWhen(iv.scheduledAt, iv.timeZone)}`,
     `Duration: ${iv.durationMinutes} minutes`,
     `Mode: ${iv.mode}`,
     iv.meetingLink && `Meeting link: ${iv.meetingLink}`,
@@ -50,7 +61,7 @@ export const interviewEmail = (kind, { jobTitle, companyName, interview }) => {
   if (kind === "cancelled") {
     return mail("Interview cancelled", [
       `Your interview for ${jobTitle} at ${companyName} has been cancelled.`,
-      `It was scheduled for ${formatWhen(interview.scheduledAt)}.`,
+      `It was scheduled for ${formatWhen(interview.scheduledAt, interview.timeZone)}.`,
     ]);
   }
   return mail(kind === "updated" ? "Interview details updated" : "Interview scheduled", [
@@ -65,9 +76,9 @@ export const interviewEmail = (kind, { jobTitle, companyName, interview }) => {
 export const interviewResponseEmail = (candidateName, jobTitle, kind, interview) =>
   kind === "confirmed"
     ? mail("Interview confirmed", [
-        `${candidateName} confirmed the interview for ${jobTitle} on ${formatWhen(interview.scheduledAt)}.`,
+        `${candidateName} confirmed the interview for ${jobTitle} on ${formatWhen(interview.scheduledAt, interview.timeZone)}.`,
       ])
     : mail("Reschedule requested", [
-        `${candidateName} asked to reschedule the interview for ${jobTitle} (currently ${formatWhen(interview.scheduledAt)}).`,
+        `${candidateName} asked to reschedule the interview for ${jobTitle} (currently ${formatWhen(interview.scheduledAt, interview.timeZone)}).`,
         interview.rescheduleReason && `Reason: ${interview.rescheduleReason}`,
       ]);

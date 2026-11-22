@@ -15,7 +15,7 @@ import { writeAudit } from "../utils/audit.js";
 import { sendEmailSafe } from "../utils/sendEmail.js";
 import { applicationReceivedEmail, stageChangeEmail } from "../utils/emailTemplates.js";
 import { rejectionEmail, offerResponseEmail } from "../utils/emailTemplatesAts.js";
-import { signedDownloadUrl, SIGNED_URL_TTL_SECONDS } from "../utils/cloudinary.js";
+import { fileExists, signedDownloadUrl, SIGNED_URL_TTL_SECONDS } from "../utils/storage.js";
 import { visibleNow } from "./publicJobController.js";
 
 const MAX_EXPORT = 5000;
@@ -26,11 +26,15 @@ const csv = (v) => String(v).split(",").map((s) => s.trim()).filter(Boolean);
 
 const JOB_POPULATE = {
   path: "jobId",
-  select: "title location workMode status companyId",
+  select: "title location workMode status deadline companyId",
   populate: { path: "companyId", select: "name logoUrl" },
 };
 
 const audit = (req, action, targetId, meta) => writeAudit(req, "Application", action, targetId, meta);
+
+// A job whose deadline has passed is closed to applicants even before the daily cleanup updates its status
+const effectiveStatus = (job) =>
+  job.status === "active" && job.deadline && new Date(job.deadline).getTime() <= Date.now() ? "expired" : job.status;
 
 const candidateView = (a, withHistory = false) => ({
   id: a._id,
@@ -40,7 +44,7 @@ const candidateView = (a, withHistory = false) => ({
         title: a.jobId.title,
         location: a.jobId.location,
         workMode: a.jobId.workMode,
-        status: a.jobId.status,
+        status: effectiveStatus(a.jobId),
         company: a.jobId.companyId,
       }
     : undefined,
@@ -107,12 +111,13 @@ export const applyToJob = asyncHandler(async (req, res) => {
 });
 
 export const listMyApplications = asyncHandler(async (req, res) => {
-  const { stage } = req.query;
+  const { stage, jobId } = req.query;
   const page = Math.max(parseInt(req.query.page) || 1, 1);
   const limit = Math.min(parseInt(req.query.limit) || 10, 50);
 
   const filter = { candidateId: req.user._id };
   if (stage) filter.stage = stage;
+  if (jobId) filter.jobId = jobId;
 
   const [items, total] = await Promise.all([
     Application.find(filter)
@@ -126,6 +131,16 @@ export const listMyApplications = asyncHandler(async (req, res) => {
   ]);
 
   res.json({ items: items.map((a) => candidateView(a)), page, limit, total, pages: Math.ceil(total / limit) });
+});
+
+// Counts by stage for the dashboard, so the numbers stay right however many applications exist
+export const getMySummary = asyncHandler(async (req, res) => {
+  const rows = await Application.aggregate([
+    { $match: { candidateId: req.user._id } },
+    { $group: { _id: "$stage", count: { $sum: 1 } } },
+  ]);
+  const byStage = Object.fromEntries(rows.map((r) => [r._id, r.count]));
+  res.json({ total: rows.reduce((n, r) => n + r.count, 0), byStage });
 });
 
 export const getMyApplication = asyncHandler(async (req, res) => {
@@ -158,6 +173,36 @@ export const withdrawApplication = asyncHandler(async (req, res) => {
   await closeOpenInterviews(application._id, "cancelled");
   res.json({ application: candidateView(updated.toObject(), true) });
 });
+
+const FILLED_FEEDBACK = "This position has now been filled by another candidate.";
+
+// When the last opening is accepted, anyone else still holding an offer is told the position is gone
+const rejectOtherOffers = async (job, exceptApplicationId) => {
+  const others = await Application.find({ jobId: job._id, stage: "offered", _id: { $ne: exceptApplicationId } });
+  if (!others.length) return 0;
+
+  const [company, users] = await Promise.all([
+    Company.findById(job.companyId).select("name"),
+    User.find({ _id: { $in: others.map((a) => a.candidateId) } }).select("email"),
+  ]);
+  const emailOf = new Map(users.map((u) => [u._id.toString(), u.email]));
+
+  let rejected = 0;
+  for (const other of others) {
+    try {
+      await moveStage(other, "rejected", job.recruiterId, {
+        note: "Automatically rejected because all openings were filled",
+        feedback: FILLED_FEEDBACK,
+      });
+      rejected += 1;
+    } catch {
+      continue; // the candidate or recruiter acted at the same moment: leave it alone
+    }
+    const to = emailOf.get(other.candidateId.toString());
+    if (to) await sendEmailSafe({ to, ...rejectionEmail(job.title, company?.name || "the company", FILLED_FEEDBACK) });
+  }
+  return rejected;
+};
 
 export const respondToOffer = asyncHandler(async (req, res) => {
   const application = await Application.findOne({ _id: req.params.id, candidateId: req.user._id });
@@ -195,6 +240,7 @@ export const respondToOffer = asyncHandler(async (req, res) => {
       { _id: reserved._id, status: { $in: OPEN_JOB_STATUSES } },
       { $set: { status: "closed" } }
     );
+    await rejectOtherOffers(reserved, application._id);
   }
 
   const job = await Job.findById(application.jobId).select("title recruiterId");
@@ -228,7 +274,10 @@ const loadOwned = async (req) => {
 const buildApplicantFilter = async (job, query) => {
   const filter = { jobId: job._id };
   if (query.stage) filter.stage = query.stage;
-  if (query.minMatch !== undefined && query.minMatch !== "") filter.matchScore = { $gte: Number(query.minMatch) };
+  if (query.minMatch !== undefined && query.minMatch !== "") {
+    // applicants to jobs that list no skills have no score (null); they are never filtered out
+    filter.$or = [{ matchScore: { $gte: Number(query.minMatch) } }, { matchScore: null }];
+  }
 
   const q = query.q?.trim();
   const skills = query.skills ? normalizeSkills(csv(query.skills), 10) : [];
@@ -473,6 +522,10 @@ export const addNote = asyncHandler(async (req, res) => {
 
 export const downloadApplicantResume = asyncHandler(async (req, res) => {
   const { application } = await loadOwned(req);
+
+  if (!(await fileExists(application.resumeKey))) {
+    throw new ApiError(404, "This resume file is no longer available");
+  }
 
   await audit(req, "RESUME_DOWNLOADED", application._id, { resumeName: application.resumeName });
 

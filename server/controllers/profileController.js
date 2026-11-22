@@ -5,7 +5,7 @@ import Application from "../models/Application.js";
 import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { completionBreakdown } from "../utils/profileCompletion.js";
-import { uploadPrivate, deletePrivate, signedDownloadUrl, SIGNED_URL_TTL_SECONDS } from "../utils/cloudinary.js";
+import { uploadPrivate, deletePrivate, fileExists, signedDownloadUrl, SIGNED_URL_TTL_SECONDS } from "../utils/storage.js";
 import { normalizeSkills } from "../utils/skills.js";
 import { recomputeForCandidate } from "../utils/matchRecompute.js";
 
@@ -157,6 +157,8 @@ export const downloadResume = asyncHandler(async (req, res) => {
   const profile = await getProfile(req.user._id);
   const resume = profile.resumes.id(req.params.resumeId);
   if (!resume) throw new ApiError(404, "Resume not found");
+
+  if (!(await fileExists(resume.key))) throw new ApiError(404, "This file is no longer available");
 
   res.set("Cache-Control", "no-store");
   res.json({ url: signedDownloadUrl(resume.key), expiresInSeconds: SIGNED_URL_TTL_SECONDS });

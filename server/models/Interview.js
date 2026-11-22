@@ -9,6 +9,7 @@ const interviewSchema = new mongoose.Schema(
     recruiterId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
 
     scheduledAt: { type: Date, required: true },
+    timeZone: { type: String, maxlength: 64 }, // the scheduler's time zone, used when emailing the time
     durationMinutes: { type: Number, min: 15, max: 480, default: 60 },
     mode: { type: String, enum: INTERVIEW_MODES, required: true },
     meetingLink: { type: String, maxlength: 500 },

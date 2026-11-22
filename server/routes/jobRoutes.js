@@ -5,7 +5,7 @@ import { validate } from "../middlewares/validate.js";
 import { searchLimiter } from "../middlewares/rateLimiters.js";
 import { ROLES, WORK_MODES, EMPLOYMENT_TYPES, APPLICATION_STAGES, JOB_STATUS } from "../utils/constants.js";
 import {
-  createJob, listMyJobs, getMyJob, updateJob, closeJob, deleteJob,
+  createJob, listMyJobs, getMyJob, updateJob, closeJob, reopenJob, deleteJob,
 } from "../controllers/jobController.js";
 import { searchJobs, getPublicJob } from "../controllers/publicJobController.js";
 import { listApplicants, exportApplicants } from "../controllers/applicationController.js";
@@ -87,6 +87,18 @@ router.get("/:id", searchLimiter, [idRule], validate, getPublicJob);
 router.post("/", recruiterOnly, requireApprovedCompany, jobRules(true), validate, createJob);
 router.patch("/:id", recruiterOnly, requireApprovedCompany, [idRule, ...jobRules(false)], validate, updateJob);
 router.patch("/:id/close", recruiterOnly, [idRule], validate, closeJob);
+router.patch(
+  "/:id/reopen",
+  recruiterOnly,
+  requireApprovedCompany,
+  [
+    idRule,
+    body("deadline").optional({ values: "falsy" }).isISO8601().withMessage("Deadline must be a valid date"),
+    body("openings").optional({ values: "falsy" }).isInt({ min: 1, max: 1000 }).toInt(),
+  ],
+  validate,
+  reopenJob
+);
 router.delete("/:id", recruiterOnly, [idRule], validate, deleteJob);
 
 router.get(

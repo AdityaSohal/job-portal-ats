@@ -34,17 +34,13 @@ export default function ResumeManager({ resumes }) {
     mutationFn: async (file) => {
       const form = new FormData();
       form.append("resume", file, file.name);
-      const res = await api.post("/profile/resumes", form, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      return res.data;
+      return (await api.post("/profile/resumes", form)).data; // the browser adds the multipart boundary
     },
     onSuccess: (res) => {
       sync(res);
       toast.success("Resume uploaded");
     },
     onError: (err) => {
-      console.error("Upload failed:", err.response?.status, err.response?.data);
       setError(getError(err).message);
     },
   });

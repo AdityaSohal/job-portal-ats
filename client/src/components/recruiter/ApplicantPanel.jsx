@@ -50,6 +50,7 @@ export default function ApplicantPanel({ id }) {
       const res = await api.get(`/applications/${id}/resume`);
       const a = document.createElement("a");
       a.href = res.data.url; // a signed link that stops working after 5 minutes
+      a.target = "_blank";
       a.rel = "noopener noreferrer";
       document.body.appendChild(a);
       a.click();

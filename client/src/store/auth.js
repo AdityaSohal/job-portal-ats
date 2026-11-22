@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import toast from "react-hot-toast";
 import api, { setUnauthorizedHandler } from "../lib/api";
 import { queryClient } from "../lib/queryClient";
 
@@ -39,4 +40,7 @@ export const useAuth = create((set) => ({
   },
 }));
 
-setUnauthorizedHandler(() => useAuth.getState().clear());
+setUnauthorizedHandler((reason) => {
+  useAuth.getState().clear();
+  if (reason === "blocked") toast.error("Your account has been blocked. Please contact support.", { duration: 6000 });
+});

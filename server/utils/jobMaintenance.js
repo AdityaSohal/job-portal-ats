@@ -9,7 +9,7 @@ const MAX_ALERTS_PER_RUN = 50;
 const MAX_JOBS_PER_EMAIL = 10;
 const CONCURRENCY = 5;
 const LEASE_MS = 5 * 60 * 1000;
-const TIME_BUDGET_MS = Number(process.env.CRON_TIME_BUDGET_MS) || 20000;
+const TIME_BUDGET_MS = Number(process.env.CRON_TIME_BUDGET_MS) || 8000; // stays well inside a serverless function's time limit
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const baseUrl = () =>
@@ -28,9 +28,12 @@ const jobFilterFor = (f = {}, since, until) => {
     { status: "active" },
     { $or: [{ deadline: null }, { deadline: { $gt: until } }] },
     {
+      // "Became public" = first approval. Re-approving an edited job must not email it again.
+      // Older jobs without firstPublishedAt fall back to reviewedAt, then createdAt.
       $or: [
-        { reviewedAt: { $gt: since, $lte: until } },
-        { reviewedAt: null, createdAt: { $gt: since, $lte: until } },
+        { firstPublishedAt: { $gt: since, $lte: until } },
+        { firstPublishedAt: null, reviewedAt: { $gt: since, $lte: until } },
+        { firstPublishedAt: null, reviewedAt: null, createdAt: { $gt: since, $lte: until } },
       ],
     },
   ];

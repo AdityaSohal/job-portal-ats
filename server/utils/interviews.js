@@ -8,6 +8,7 @@ export const interviewView = (i) => ({
   applicationId: i.applicationId,
   jobId: i.jobId?._id ?? i.jobId,
   scheduledAt: i.scheduledAt,
+  timeZone: i.timeZone,
   durationMinutes: i.durationMinutes,
   mode: i.mode,
   meetingLink: i.meetingLink,

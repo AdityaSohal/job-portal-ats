@@ -1,5 +1,4 @@
 import "./loadEnv.js";
-import "dotenv/config"; 
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -26,6 +25,7 @@ import savedJobRoutes from "./routes/savedJobRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
 import alertRoutes from "./routes/alertRoutes.js";
 import cronRoutes from "./routes/cronRoutes.js";
+import fileRoutes from "./routes/fileRoutes.js";
 
 validateEnv(); 
 
@@ -97,6 +97,7 @@ app.use("/api/alerts", alertRoutes);
 app.use("/api/interviews", interviewRoutes);
 app.use("/api/account", accountRoutes);
 app.use("/api/cron", cronRoutes);
+app.use("/api/files", fileRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

@@ -8,6 +8,7 @@ import { cap, deadlineInfo, timeAgo } from "../../lib/format";
 import { JOB_STATUS_LABEL } from "../../lib/recruiter";
 import { useCompany } from "../../hooks/useCompany";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import ReopenModal from "../../components/recruiter/ReopenModal";
 import { Alert, Button, buttonClass, cx } from "../../components/ui";
 import { EmptyState, Pagination, Skeleton } from "../../components/bits";
 import { JobStatusBadge } from "../../components/recruiter/bits";
@@ -25,7 +26,7 @@ export default function MyJobs() {
   const qc = useQueryClient();
   const company = useCompany();
   const [sp, setSp] = useSearchParams();
-  const [dialog, setDialog] = useState(null); // { type: "close" | "delete", job }
+  const [dialog, setDialog] = useState(null); // { type: "close" | "reopen" | "delete", job }
 
   const status = STATUSES.includes(sp.get("status")) ? sp.get("status") : "";
   const page = Math.min(Math.max(parseInt(sp.get("page"), 10) || 1, 1), 100);
@@ -142,6 +143,7 @@ export default function MyJobs() {
               const deadline = deadlineInfo(job.deadline);
               const editable = ["pending", "active", "rejected"].includes(job.status);
               const closable = ["pending", "active", "suspended"].includes(job.status);
+              const reopenable = ["closed", "expired"].includes(job.status);
               return (
                 <article key={job._id} className="rounded-2xl border-2 border-ink bg-white p-5 shadow-block-sm">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -192,6 +194,17 @@ export default function MyJobs() {
                         View public page
                       </Link>
                     )}
+                    {reopenable && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={!approved}
+                        title={approved ? undefined : "Your company must be approved first"}
+                        onClick={() => setDialog({ type: "reopen", job })}
+                      >
+                        Reopen
+                      </Button>
+                    )}
                     {closable && (
                       <Button size="sm" variant="ghost" onClick={() => setDialog({ type: "close", job })}>
                         Close
@@ -218,10 +231,12 @@ export default function MyJobs() {
         </>
       )}
 
+      {dialog?.type === "reopen" && <ReopenModal job={dialog.job} onClose={() => setDialog(null)} />}
+
       {dialog?.type === "close" && (
         <ConfirmDialog
           title="Close this job?"
-          text={`"${dialog.job.title}" stops accepting applications. Applicants stay in your pipeline, but you can't reopen the job.`}
+          text={`"${dialog.job.title}" stops accepting applications. Applicants stay in your pipeline. You can reopen the job later.`}
           confirmLabel="Close job"
           loading={close.isPending}
           onConfirm={() => close.mutate(dialog.job._id)}

@@ -23,6 +23,7 @@ const jobSchema = new mongoose.Schema(
     rejectionReason: { type: String },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     reviewedAt: { type: Date },
+    firstPublishedAt: { type: Date }, // set once, on the first approval (job alerts use it)
     deadline: { type: Date },
   },
   { timestamps: true }

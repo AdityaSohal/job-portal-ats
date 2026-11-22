@@ -7,7 +7,7 @@ import { interviewRules } from "../middlewares/interviewRules.js";
 import { ROLES, APPLICATION_STAGES } from "../utils/constants.js";
 import { RECRUITER_TARGETS } from "../utils/applicationStateMachine.js";
 import {
-  applyToJob, listMyApplications, getMyApplication, withdrawApplication, respondToOffer,
+  applyToJob, listMyApplications, getMySummary, getMyApplication, withdrawApplication, respondToOffer,
   getApplication, changeStage, addNote, downloadApplicantResume,
 } from "../controllers/applicationController.js";
 import { scheduleInterview } from "../controllers/interviewController.js";
@@ -37,12 +37,14 @@ router.get(
   candidateOnly,
   [
     query("stage").optional({ values: "falsy" }).isIn(APPLICATION_STAGES),
+    query("jobId").optional({ values: "falsy" }).isMongoId(),
     query("page").optional({ values: "falsy" }).isInt({ min: 1, max: 100 }),
     query("limit").optional({ values: "falsy" }).isInt({ min: 1, max: 50 }),
   ],
   validate,
   listMyApplications
 );
+router.get("/me/summary", candidateOnly, getMySummary); // before /me/:id so "summary" is never read as an id
 router.get("/me/:id", candidateOnly, [idRule], validate, getMyApplication);
 router.patch("/:id/withdraw", candidateOnly, [idRule], validate, withdrawApplication);
 router.patch(

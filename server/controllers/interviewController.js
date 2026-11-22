@@ -10,7 +10,7 @@ import { sendEmailSafe } from "../utils/sendEmail.js";
 import { interviewEmail, interviewResponseEmail } from "../utils/emailTemplatesAts.js";
 
 const DAY = 24 * 60 * 60 * 1000;
-const FIELDS = ["scheduledAt", "durationMinutes", "mode", "meetingLink", "location", "interviewerName", "instructions"];
+const FIELDS = ["scheduledAt", "timeZone", "durationMinutes", "mode", "meetingLink", "location", "interviewerName", "instructions"];
 
 const pickFields = (body) => {
   const data = {};

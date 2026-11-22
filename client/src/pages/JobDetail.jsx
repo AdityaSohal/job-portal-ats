@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import api, { getError } from "../lib/api";
 import { useAuth } from "../store/auth";
-import { useMyApplications, useProfile } from "../hooks/useCandidateData";
+import { useApplicationForJob, useProfile } from "../hooks/useCandidateData";
 import { STAGE_LABEL, cap, deadlineInfo, formatCtc, formatExp, safeUrl, skillMatch, timeAgo } from "../lib/format";
 import CompanyLogo from "../components/CompanyLogo";
 import SaveButton from "../components/SaveButton";
@@ -50,8 +50,8 @@ function ApplyCard({ job }) {
   const [open, setOpen] = useState(false);
 
   const profile = useProfile();
-  const apps = useMyApplications();
-  const mine = apps.data?.find((a) => a.jobId === job._id);
+  const apps = useApplicationForJob(job._id);
+  const mine = apps.data ?? undefined;
   const mySkills = profile.data?.profile?.skills;
   const match = role === "candidate" && mySkills ? skillMatch(mySkills, job.skills) : null;
 

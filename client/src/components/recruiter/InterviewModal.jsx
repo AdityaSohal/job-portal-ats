@@ -52,6 +52,7 @@ export default function InterviewModal({ applicationId, interview, candidateName
   const save = useMutation({
     mutationFn: async () => {
       const body = {
+        timeZone: TZ,
         mode: f.mode,
         durationMinutes: Number(f.durationMinutes),
         meetingLink: f.meetingLink.trim(),

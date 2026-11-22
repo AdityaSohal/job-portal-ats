@@ -22,7 +22,19 @@ const pickFields = (body) => {
   return data;
 };
 
+// ctcRange is merged field by field: sending only "min" must not erase "max"
+const applyFields = (job, body) => {
+  const { ctcRange, ...rest } = pickFields(body);
+  job.set(rest);
+  if (ctcRange && typeof ctcRange === "object") {
+    for (const k of ["min", "max"]) if (ctcRange[k] !== undefined) job.set(`ctcRange.${k}`, ctcRange[k]);
+  }
+};
+
 const checkRanges = (job) => {
+  if (job.openings != null && job.openings < (job.hiredCount || 0)) {
+    throw new ApiError(400, `Openings can't be lower than the ${job.hiredCount} candidate(s) already hired`);
+  }
   if (job.maxExp != null && job.minExp > job.maxExp) {
     throw new ApiError(400, "Minimum experience cannot exceed maximum experience");
   }
@@ -83,7 +95,7 @@ export const updateJob = asyncHandler(async (req, res) => {
     throw new ApiError(409, `A ${job.status} job cannot be edited`);
   }
 
-  job.set(pickFields(req.body));
+  applyFields(job, req.body);
   checkRanges(job);
 
   if (job.status === "rejected" && !job.isModified()) {
@@ -128,4 +140,32 @@ export const deleteJob = asyncHandler(async (req, res) => {
 
   await Promise.all([Job.deleteOne({ _id: job._id }), SavedJob.deleteMany({ jobId: job._id })]);
   res.json({ message: "Job deleted" });
+});
+
+// Closed and expired jobs can be reopened. The job goes back to an admin, because it is live again.
+export const reopenJob = asyncHandler(async (req, res) => {
+  const job = await Job.findOne({ _id: req.params.id, recruiterId: req.user._id });
+  if (!job) throw new ApiError(404, "Job not found");
+
+  if (!["closed", "expired"].includes(job.status)) {
+    throw new ApiError(409, "Only closed or expired jobs can be reopened");
+  }
+  // A filled job can only be reopened by adding openings
+  if (req.body.openings) job.openings = req.body.openings;
+  if ((job.hiredCount || 0) >= job.openings) {
+    throw new ApiError(409, "All openings are filled. Add more openings to reopen this job.");
+  }
+
+  if (req.body.deadline) job.deadline = req.body.deadline;
+  if (job.deadline && new Date(job.deadline).getTime() <= Date.now()) {
+    throw new ApiError(
+      400,
+      req.body.deadline ? "The new deadline must be in the future" : "This job's deadline has passed. Choose a new deadline to reopen it."
+    );
+  }
+
+  job.status = "pending";
+  job.rejectionReason = undefined;
+  await job.save();
+  res.json({ job });
 });

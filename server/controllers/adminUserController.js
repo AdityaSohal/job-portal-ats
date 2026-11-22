@@ -5,6 +5,7 @@ import Job from "../models/Job.js";
 import Application from "../models/Application.js";
 import SavedJob from "../models/SavedJob.js";
 import JobAlert from "../models/JobAlert.js";
+import Interview from "../models/Interview.js";
 import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { ROLES } from "../utils/constants.js";
@@ -164,7 +165,14 @@ export const deleteUser = asyncHandler(async (req, res) => {
       ),
     ];
 
+    // A hired candidate was counted in their job's hiredCount: give that opening back
+    const hiredJobIds = (await Application.find({ candidateId: id, stage: "hired" }).select("jobId").lean()).map((a) => a.jobId);
+
     await runInTransaction(async (session) => {
+      await Interview.deleteMany({ candidateId: id }, { session });
+      for (const jobId of hiredJobIds) {
+        await Job.updateOne({ _id: jobId, hiredCount: { $gt: 0 } }, { $inc: { hiredCount: -1 } }, { session });
+      }
       await Application.deleteMany({ candidateId: id }, { session });
       await SavedJob.deleteMany({ userId: id }, { session });
       await JobAlert.deleteMany({ userId: id }, { session });

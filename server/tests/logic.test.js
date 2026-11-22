@@ -131,3 +131,97 @@ test("csv: empty values, zero, lists and dates", () => {
 test("csv: rows are joined with CRLF", () => {
   assert.equal(toCsv(["a", "b"], [[1, "x,y"], [null, "z"]]), 'a,b\r\n1,"x,y"\r\n,z');
 });
+
+// ---------- private file storage: signed download links ----------
+process.env.OTP_SECRET ||= "t".repeat(48); // the links are signed with this secret
+const storage = await import("../utils/storage.js");
+
+const queryOf = (url) => Object.fromEntries(new URL(url, "http://x").searchParams);
+
+test("storage: a signed link opens the file it was made for", () => {
+  const url = storage.signedDownloadUrl("resumes/abc/file.pdf");
+  assert.ok(url.startsWith("/api/files/download?"));
+  assert.equal(storage.verifyDownloadToken(queryOf(url)), "resumes/abc/file.pdf");
+});
+
+test("storage: a changed signature, key or expiry is refused", () => {
+  const q = queryOf(storage.signedDownloadUrl("resumes/abc/file.pdf"));
+  assert.equal(storage.verifyDownloadToken({ ...q, s: `${q.s.slice(0, -1)}${q.s.endsWith("A") ? "B" : "A"}` }), null);
+  assert.equal(storage.verifyDownloadToken({ ...q, k: Buffer.from("resumes/other/file.pdf").toString("base64url") }), null);
+  assert.equal(storage.verifyDownloadToken({ ...q, e: String(Number(q.e) + 1) }), null);
+});
+
+test("storage: an expired link is refused even with a correct signature", () => {
+  const realNow = Date.now;
+  const q = queryOf(storage.signedDownloadUrl("resumes/abc/file.pdf"));
+  Date.now = () => realNow() + (storage.SIGNED_URL_TTL_SECONDS + 5) * 1000;
+  try {
+    assert.equal(storage.verifyDownloadToken(q), null);
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("storage: missing or malformed link values are refused", () => {
+  assert.equal(storage.verifyDownloadToken(), null);
+  assert.equal(storage.verifyDownloadToken({}), null);
+  assert.equal(storage.verifyDownloadToken({ k: ["a"], e: "1", s: "x" }), null);
+  assert.equal(storage.verifyDownloadToken({ k: "a", e: "abc", s: "x" }), null);
+});
+
+test("storage: MongoDB is the default and Cloudinary is opt-in", () => {
+  const before = process.env.STORAGE_PROVIDER;
+  try {
+    delete process.env.STORAGE_PROVIDER;
+    assert.equal(storage.storageProvider(), "mongo");
+    process.env.STORAGE_PROVIDER = "cloudinary";
+    assert.equal(storage.storageProvider(), "cloudinary");
+    process.env.STORAGE_PROVIDER = "something-else";
+    assert.equal(storage.storageProvider(), "mongo");
+  } finally {
+    if (before === undefined) delete process.env.STORAGE_PROVIDER;
+    else process.env.STORAGE_PROVIDER = before;
+  }
+});
+
+// ---------- error handler: no internal wording reaches the client ----------
+const { errorHandler } = await import("../middlewares/errorHandler.js");
+const { default: ApiError } = await import("../utils/ApiError.js");
+
+const run = (err) => {
+  const out = {};
+  const res = { headersSent: false, status(c) { out.status = c; return this; }, json(b) { out.body = b; return this; } };
+  const realError = console.error;
+  console.error = () => {};
+  try {
+    errorHandler(err, {}, res, () => {});
+  } finally {
+    console.error = realError;
+  }
+  return out;
+};
+
+test("errors: our own messages pass through, with their code", () => {
+  const out = run(new ApiError(403, "Your account has been blocked", "ACCOUNT_BLOCKED"));
+  assert.equal(out.status, 403);
+  assert.equal(out.body.message, "Your account has been blocked");
+  assert.equal(out.body.code, "ACCOUNT_BLOCKED");
+});
+
+test("errors: parser errors get a fixed message instead of internal wording", () => {
+  const parse = run(Object.assign(new Error("Unexpected token } in JSON at position 5"), { type: "entity.parse.failed", statusCode: 400 }));
+  assert.equal(parse.status, 400);
+  assert.equal(parse.body.message, "The request body is not valid JSON");
+  const big = run(Object.assign(new Error("request entity too large"), { type: "entity.too.large", statusCode: 413 }));
+  assert.equal(big.status, 413);
+  assert.equal(big.body.message, "The request body is too large");
+  const other = run(Object.assign(new Error("some internal parser detail"), { statusCode: 415 }));
+  assert.equal(other.body.message, "Unsupported content type");
+});
+
+test("errors: a server error never shows its message", () => {
+  const out = run(new Error("connection string mongodb://user:secret@host failed"));
+  assert.equal(out.status, 500);
+  assert.equal(out.body.message, "Internal server error");
+});
+

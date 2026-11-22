@@ -87,7 +87,10 @@ const STAGE_COPY = {
 };
 
 export const stageChangeEmail = (jobTitle, companyName, stage) => {
-  const copy = STAGE_COPY[stage];
+  const copy = STAGE_COPY[stage] || {
+    subject: "Update on your application",
+    body: (j, c) => `Your application for ${j} at ${c} has been updated.`,
+  };
   const message = copy.body(jobTitle, companyName);
   return {
     subject: copy.subject,

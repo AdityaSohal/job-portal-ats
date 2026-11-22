@@ -27,8 +27,17 @@ export default function CandidateHome() {
   const profile = useProfile();
 
   const apps = useQuery({
-    queryKey: ["my-applications", "dashboard"],
-    queryFn: async () => (await api.get("/applications/me", { params: { limit: 50 } })).data,
+    queryKey: ["my-applications", "dashboard", "recent"],
+    queryFn: async () => (await api.get("/applications/me", { params: { limit: 5 } })).data,
+  });
+  // Counts come from the server, so they stay right however many applications there are
+  const summary = useQuery({
+    queryKey: ["my-applications", "summary"],
+    queryFn: async () => (await api.get("/applications/me/summary")).data,
+  });
+  const offersQuery = useQuery({
+    queryKey: ["my-applications", "dashboard", "offers"],
+    queryFn: async () => (await api.get("/applications/me", { params: { stage: "offered", limit: 5 } })).data.items,
   });
   const interviews = useQuery({
     queryKey: ["interviews", "upcoming"],
@@ -36,8 +45,9 @@ export default function CandidateHome() {
   });
 
   const items = apps.data?.items || [];
-  const offers = items.filter((a) => a.stage === "offered");
-  const active = items.filter((a) => ACTIVE.includes(a.stage)).length;
+  const offers = offersQuery.data || [];
+  const byStage = summary.data?.byStage || {};
+  const active = ACTIVE.reduce((n, s) => n + (byStage[s] || 0), 0);
   const completion = profile.data?.completion;
 
   return (
@@ -61,13 +71,17 @@ export default function CandidateHome() {
       ))}
 
       <div className="grid gap-4 sm:grid-cols-3">
-        {apps.isPending ? (
+        {summary.isPending ? (
           [0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)
+        ) : summary.isError ? (
+          <div className="sm:col-span-3">
+            <Alert>{getError(summary.error).message}</Alert>
+          </div>
         ) : (
           <>
-            <Stat label="Applications" value={apps.data?.total ?? 0} />
+            <Stat label="Applications" value={summary.data.total} />
             <Stat label="In progress" value={active} />
-            <Stat label="Offers waiting" value={offers.length} />
+            <Stat label="Offers waiting" value={byStage.offered || 0} />
           </>
         )}
       </div>

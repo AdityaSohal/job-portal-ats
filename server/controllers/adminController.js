@@ -7,7 +7,7 @@ import { sendEmail } from "../utils/sendEmail.js";
 import { writeAudit } from "../utils/audit.js";
 import { companyApprovedEmail, companyRejectedEmail } from "../utils/emailTemplates.js";
 
-const audit = (req, action, targetId, meta) => writeAudit(req, "Job", action, targetId, meta);
+const audit = (req, action, targetId, meta) => writeAudit(req, "Company", action, targetId, meta);
 
 const notifyOwner = async (company, template) => {
   try {

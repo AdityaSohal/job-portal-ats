@@ -48,7 +48,7 @@ const makeSchema = (job) =>
       if (v.ctcMin !== "" && v.ctcMax !== "" && Number(v.ctcMax) < Number(v.ctcMin)) add("ctcMax", "Maximum pay can't be lower than the minimum");
 
       const originalDeadline = job?.deadline ? toLocalDate(job.deadline) : "";
-      if (v.deadline && v.deadline !== originalDeadline && v.deadline <= todayLocal()) add("deadline", "Choose a date after today");
+      if (v.deadline && v.deadline !== originalDeadline && v.deadline < todayLocal()) add("deadline", "Choose today or a later date");
 
       if (job) {
         if (job.maxExp != null && v.maxExp === "") add("maxExp", "Can't be removed once set. Change it instead.");

@@ -6,6 +6,7 @@ import api, { getError } from "../../lib/api";
 import { cap, timeAgo } from "../../lib/format";
 import Card from "../../components/Card";
 import ConfirmDialog from "../../components/ConfirmDialog";
+import AlertEditModal from "../../components/AlertEditModal";
 import { CheckList, ChipInput } from "../../components/formBits";
 import { Alert, Button, Field, Input, TextField } from "../../components/ui";
 import { Badge, EmptyState, Select, Skeleton } from "../../components/bits";
@@ -123,6 +124,7 @@ export default function Alerts() {
   const qc = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState(null);
+  const [editing, setEditing] = useState(null);
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ["alerts"],
@@ -195,6 +197,9 @@ export default function Alerts() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge tone={a.isActive ? "accent" : "plain"}>{a.isActive ? cap(a.frequency) : "Paused"}</Badge>
+                  <Button size="sm" variant="secondary" onClick={() => setEditing(a)}>
+                    Edit
+                  </Button>
                   <Button size="sm" variant="secondary" onClick={() => toggle.mutate({ id: a._id, isActive: !a.isActive })} disabled={toggle.isPending}>
                     {a.isActive ? "Pause" : "Resume"}
                   </Button>
@@ -219,6 +224,8 @@ export default function Alerts() {
           ))}
         </div>
       )}
+
+      {editing && <AlertEditModal alert={editing} onClose={() => setEditing(null)} />}
 
       {deleting && (
         <ConfirmDialog

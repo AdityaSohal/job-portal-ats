@@ -11,8 +11,10 @@ api.interceptors.response.use(
   (res) => res,
   (error) => {
     const url = error.config?.url || "";
-    // A 401 anywhere except the auth endpoints means the session has ended
-    if (error.response?.status === 401 && !url.startsWith("/auth/")) onUnauthorized();
+    const status = error.response?.status;
+    const blocked = status === 403 && error.response?.data?.code === "ACCOUNT_BLOCKED";
+    // A 401 (or a blocked account) anywhere except the auth endpoints means the session has ended
+    if ((status === 401 || blocked) && !url.startsWith("/auth/")) onUnauthorized(blocked ? "blocked" : "expired");
     return Promise.reject(error);
   }
 );
@@ -52,5 +54,6 @@ export const applyFieldErrors = (info, setError, { rename = {}, known = [] } = {
   return unplaced;
 };
 
-// Drops empty strings so optional fields aren't sent as ""
-export const compact = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => v));
+// Drops missing and empty values so optional fields aren't sent as "". Keeps 0 and false.
+export const compact = (obj) =>
+  Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined && v !== null && v !== ""));

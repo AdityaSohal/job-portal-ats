@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink, FileText } from "lucide-react";
 import toast from "react-hot-toast";
 import api, { getError } from "../../lib/api";
-import { STAGE_LABEL, formatDate, formatDateTime, timeAgo } from "../../lib/format";
+import { STAGE_LABEL, formatDate, formatDateTime } from "../../lib/format";
 import Card from "../../components/Card";
 import CompanyLogo from "../../components/CompanyLogo";
 import ConfirmDialog from "../../components/ConfirmDialog";

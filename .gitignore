@@ -4,3 +4,8 @@ node_modules/
 dist/
 .DS_Store
 .vercel
+!.env.example
+audit-report.txt
+code-bundle/
+postman/
+.postman/

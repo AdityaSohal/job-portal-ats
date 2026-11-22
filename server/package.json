@@ -11,6 +11,7 @@
     "explain:search": "node scripts/explainSearch.js",
     "db:reset": "node scripts/resetDb.js",
     "seed:apps": "node scripts/seedApplications.js",
+    "check:cloudinary": "node scripts/cloudinaryDiagnose.js",
     "test": "node --test tests/logic.test.js"
   },
   "keywords": [],
@@ -34,6 +35,6 @@
     "nodemailer": "^10.2.1"
   },
   "devDependencies": {
-    "nodemon": "^1.14.10"
+    "nodemon": "^3.1.14"
   }
 }

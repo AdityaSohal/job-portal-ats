@@ -17,7 +17,7 @@ export const protect = asyncHandler(async (req, res, next) => {
 
   const user = await User.findById(decoded.sub);
   if (!user) throw new ApiError(401, "Not authenticated");
-  if (user.isBlocked) throw new ApiError(403, "Your account has been blocked");
+  if (user.isBlocked) throw new ApiError(403, "Your account has been blocked", "ACCOUNT_BLOCKED");
 
   if (
     user.passwordChangedAt &&

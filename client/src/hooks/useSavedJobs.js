@@ -27,7 +27,7 @@ export function useSavedJobs() {
       return { previous };
     },
     onError: (err, vars, context) => {
-      qc.setQueryData(KEY, context?.previous);
+      if (context?.previous !== undefined) qc.setQueryData(KEY, context.previous);
       const info = getError(err);
       if (!(info.status === 404 && !vars.save)) toast.error(info.message); // removing something already gone is fine
     },

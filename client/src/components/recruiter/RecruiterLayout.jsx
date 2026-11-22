@@ -8,6 +8,7 @@ const TABS = [
   { to: "/recruiter/jobs", label: "Jobs" },
   { to: "/recruiter/interviews", label: "Interviews" },
   { to: "/recruiter/company", label: "Company" },
+  { to: "/recruiter/settings", label: "Settings" },
 ];
 
 function CompanyBanner({ company }) {

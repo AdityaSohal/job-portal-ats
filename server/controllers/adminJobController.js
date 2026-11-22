@@ -1,21 +1,13 @@
 import Job from "../models/Job.js";
 import Company from "../models/Company.js";
 import User from "../models/User.js";
-import AuditLog from "../models/AuditLog.js";
+import { writeAudit } from "../utils/audit.js";
 import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import { sendEmail } from "../utils/sendEmail.js";
 import { jobApprovedEmail, jobRejectedEmail } from "../utils/emailTemplates.js";
 
-const audit = (req, action, targetId, meta) =>
-  AuditLog.create({
-    actorId: req.user._id,
-    action,
-    targetType: "Job",
-    targetId,
-    meta,
-    ip: req.ip,
-  });
+const audit = (req, action, targetId, meta) => writeAudit(req, "Job", action, targetId, meta);
 
 const notifyRecruiter = async (job, template) => {
   try {
@@ -70,6 +62,9 @@ export const approveJob = asyncHandler(async (req, res) => {
   );
 
   if (!job) throw new ApiError(409, "Only pending jobs with a future deadline can be approved");
+
+  // Remember when the job FIRST went live (alerts rely on this, and it never changes afterwards)
+  await Job.updateOne({ _id: job._id, firstPublishedAt: { $exists: false } }, { $set: { firstPublishedAt: job.reviewedAt } });
 
   await audit(req, "JOB_APPROVED", job._id, { title: job.title });
   await notifyRecruiter(job, jobApprovedEmail(job.title));

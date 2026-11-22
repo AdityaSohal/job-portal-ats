@@ -35,7 +35,7 @@ const JOBS = [
 const run = async () => {
   await mongoose.connect(process.env.MONGO_URI);
 
-  const old = await User.find({ email: new RegExp(`${DEMO.replace(".", "\\.")}$`) }).select("_id");
+  const old = await User.find({ email: new RegExp(`${DEMO.replace(/\./g, "\\.")}$`) }).select("_id");
   const oldIds = old.map((u) => u._id);
   await Job.deleteMany({ recruiterId: { $in: oldIds } });
   await Company.deleteMany({ createdBy: { $in: oldIds } });

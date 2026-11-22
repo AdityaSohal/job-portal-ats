@@ -56,7 +56,7 @@ export const listSaved = asyncHandler(async (req, res) => {
   const limit = Math.min(parseInt(req.query.limit) || 10, 50);
   const filter = { userId: req.user._id };
 
-  const [rows, total] = await Promise.all([
+  const [rows, rawTotal] = await Promise.all([
     SavedJob.find(filter)
       .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * limit)
@@ -69,6 +69,11 @@ export const listSaved = asyncHandler(async (req, res) => {
       .lean(),
     SavedJob.countDocuments(filter),
   ]);
+
+  // Bookmarks whose job no longer exists are removed, so the counts and pages stay consistent
+  const orphans = rows.filter((r) => !r.jobId);
+  if (orphans.length) await SavedJob.deleteMany({ _id: { $in: orphans.map((r) => r._id) } });
+  const total = Math.max(rawTotal - orphans.length, 0);
 
   const items = rows
     .filter((r) => r.jobId) 
