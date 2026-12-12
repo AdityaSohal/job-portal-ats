@@ -116,6 +116,8 @@ test("csv: cells that start like a formula are neutralised", () => {
   assert.equal(csvCell("=1+1"), "'=1+1");
   assert.equal(csvCell("+91 98765"), "'+91 98765");
   assert.equal(csvCell("@SUM(A1)"), "'@SUM(A1)");
+  assert.equal(csvCell("  =1+1"), "'  =1+1");
+  assert.equal(csvCell("\t@SUM(A1)"), "'\t@SUM(A1)");
   assert.equal(csvCell("-2+3"), "'-2+3");
   assert.equal(csvCell(-5), "-5"); 
 });
