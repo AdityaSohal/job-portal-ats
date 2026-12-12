@@ -13,7 +13,7 @@ const hasBadKey = (value, depth = 0) => {
 };
 
 export const sanitizeInput = (req, res, next) => {
-  const badQuery = Object.keys(req.query || {}).some((k) => k.includes("$"));
+  const badQuery = hasBadKey(req.query);
   if (badQuery || hasBadKey(req.body) || hasBadKey(req.params)) {
     return next(new ApiError(400, "Request contains invalid characters in field names"));
   }
