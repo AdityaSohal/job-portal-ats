@@ -10,7 +10,8 @@ const RULES = [
   { key: "ctc", label: "Add your expected CTC", points: 5, done: (p) => p.expectedCtc != null },
 ];
 
-export const completionBreakdown = (profile) => {
+export const completionBreakdown = (profile = {}) => {
+  profile ??= {};
   const score = RULES.reduce((sum, r) => sum + (r.done(profile) ? r.points : 0), 0);
   const missing = RULES.filter((r) => !r.done(profile)).map(({ key, label, points }) => ({ key, label, points }));
   return { score, missing };

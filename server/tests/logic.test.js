@@ -116,6 +116,8 @@ test("csv: cells that start like a formula are neutralised", () => {
   assert.equal(csvCell("=1+1"), "'=1+1");
   assert.equal(csvCell("+91 98765"), "'+91 98765");
   assert.equal(csvCell("@SUM(A1)"), "'@SUM(A1)");
+  assert.equal(csvCell("  =1+1"), "'  =1+1");
+  assert.equal(csvCell("\t@SUM(A1)"), "'\t@SUM(A1)");
   assert.equal(csvCell("-2+3"), "'-2+3");
   assert.equal(csvCell(-5), "-5"); 
 });
@@ -258,4 +260,34 @@ test("sanitizer allows ordinary query parameters", () => {
   const { called, error } = runSanitizer({ q: "developer", page: "1" });
   assert.equal(called, true);
   assert.equal(error, undefined);
+});
+
+
+test("profile completion: missing profile input safely returns zero", () => {
+  assert.equal(computeCompletion(null), 0);
+  assert.equal(computeCompletion(undefined), 0);
+});
+
+
+test("skills: missing or non-array input safely returns an empty list", () => {
+  assert.deepEqual(normalizeSkills(null), []);
+  assert.deepEqual(normalizeSkills("ReactJS"), []);
+});
+
+
+test("sanitizer: accepts query objects at the maximum supported depth", () => {
+  const query = {};
+  let current = query;
+  for (let i = 0; i < 10; i++) current = current.child = {};
+  const { called, error } = runSanitizer(query);
+  assert.equal(called, true);
+  assert.equal(error, undefined);
+});
+
+test("sanitizer: rejects query objects beyond the maximum supported depth", () => {
+  const query = {};
+  let current = query;
+  for (let i = 0; i < 11; i++) current = current.child = {};
+  const { error } = runSanitizer(query);
+  assert.equal(error?.statusCode, 400);
 });

@@ -32,4 +32,4 @@ export const normalizeSkill = (raw) => {
 };
 
 export const normalizeSkills = (list = [], max = 30) =>
-  [...new Set(list.map(normalizeSkill).filter(Boolean))].slice(0, max);
+  [...new Set((Array.isArray(list) ? list : []).map(normalizeSkill).filter(Boolean))].slice(0, max);

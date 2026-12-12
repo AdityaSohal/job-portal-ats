@@ -1,4 +1,4 @@
-const FORMULA_START = /^[=+\-@\t\r]/;
+const FORMULA_START = /^(?:[\t\r]|[\s]*[=+\-@])/;
 
 export const csvCell = (value) => {
   if (value === null || value === undefined) return "";
