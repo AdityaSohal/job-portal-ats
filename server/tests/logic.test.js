@@ -261,3 +261,9 @@ test("sanitizer allows ordinary query parameters", () => {
   assert.equal(called, true);
   assert.equal(error, undefined);
 });
+
+
+test("profile completion: missing profile input safely returns zero", () => {
+  assert.equal(computeCompletion(null), 0);
+  assert.equal(computeCompletion(undefined), 0);
+});
