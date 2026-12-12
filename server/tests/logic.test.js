@@ -6,6 +6,7 @@ import { skillBreakdown } from "../utils/matchScore.js";
 import { computeCompletion } from "../utils/profileCompletion.js";
 import { normalizeSkills } from "../utils/skills.js";
 import { csvCell, toCsv } from "../utils/csv.js";
+import { sanitizeInput } from "../middlewares/sanitize.js";
 
 test("recruiters get only forward moves, plus rejection", () => {
   assert.deepEqual(allowedFor("applied", "recruiter"), ["shortlisted", "rejected"]);
@@ -229,3 +230,32 @@ test("errors: a server error never shows its message", () => {
   assert.equal(out.body.message, "Internal server error");
 });
 
+
+
+const runSanitizer = (query) => {
+  let error;
+  let called = false;
+  sanitizeInput({ query, body: {}, params: {} }, {}, (err) => {
+    called = true;
+    error = err;
+  });
+  return { called, error };
+};
+
+test("sanitizer rejects unsafe query parameter keys", () => {
+  for (const query of [
+    JSON.parse('{"$where":"true"}'),
+    JSON.parse('{"profile.name":"x"}'),
+    JSON.parse('{"constructor":"x"}'),
+    JSON.parse('{"filter":{"$where":"true"}}'),
+  ]) {
+    const { error } = runSanitizer(query);
+    assert.equal(error?.statusCode, 400);
+  }
+});
+
+test("sanitizer allows ordinary query parameters", () => {
+  const { called, error } = runSanitizer({ q: "developer", page: "1" });
+  assert.equal(called, true);
+  assert.equal(error, undefined);
+});
