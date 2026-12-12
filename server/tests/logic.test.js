@@ -84,6 +84,10 @@ test("skills are normalized to one canonical spelling", () => {
   ]);
 });
 
+test("invalid skill values are ignored", () => {
+  assert.deepEqual(normalizeSkills([null, undefined, "", "  ", "ReactJS"]), ["react"]);
+});
+
 test("profile completion: an empty profile is 0", () => {
   assert.equal(computeCompletion({}), 0);
 });
