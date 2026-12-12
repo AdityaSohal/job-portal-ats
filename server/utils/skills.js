@@ -25,6 +25,8 @@ const ALIASES = new Map(
 );
 
 export const normalizeSkill = (raw) => {
+  if (raw == null) return "";
+
   const key = String(raw).trim().toLowerCase().replace(/\s+/g, " ");
   return ALIASES.get(key) ?? key;
 };
