@@ -267,3 +267,9 @@ test("profile completion: missing profile input safely returns zero", () => {
   assert.equal(computeCompletion(null), 0);
   assert.equal(computeCompletion(undefined), 0);
 });
+
+
+test("skills: missing or non-array input safely returns an empty list", () => {
+  assert.deepEqual(normalizeSkills(null), []);
+  assert.deepEqual(normalizeSkills("ReactJS"), []);
+});
