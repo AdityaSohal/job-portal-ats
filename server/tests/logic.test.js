@@ -273,3 +273,21 @@ test("skills: missing or non-array input safely returns an empty list", () => {
   assert.deepEqual(normalizeSkills(null), []);
   assert.deepEqual(normalizeSkills("ReactJS"), []);
 });
+
+
+test("sanitizer: accepts query objects at the maximum supported depth", () => {
+  const query = {};
+  let current = query;
+  for (let i = 0; i < 10; i++) current = current.child = {};
+  const { called, error } = runSanitizer(query);
+  assert.equal(called, true);
+  assert.equal(error, undefined);
+});
+
+test("sanitizer: rejects query objects beyond the maximum supported depth", () => {
+  const query = {};
+  let current = query;
+  for (let i = 0; i < 11; i++) current = current.child = {};
+  const { error } = runSanitizer(query);
+  assert.equal(error?.statusCode, 400);
+});
