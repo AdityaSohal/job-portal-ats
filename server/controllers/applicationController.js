@@ -113,7 +113,10 @@ export const applyToJob = asyncHandler(async (req, res) => {
 export const listMyApplications = asyncHandler(async (req, res) => {
   const { stage, jobId } = req.query;
   const page = Math.max(parseInt(req.query.page) || 1, 1);
-  const limit = Math.min(parseInt(req.query.limit) || 10, 50);
+  const limit = Math.min(
+    Math.max(parseInt(req.query.limit, 10) || 10, 1),
+    50
+);
 
   const filter = { candidateId: req.user._id };
   if (stage) filter.stage = stage;
@@ -332,7 +335,10 @@ export const listApplicants = asyncHandler(async (req, res) => {
   const job = await ownedJob(req);
 
   const page = Math.max(parseInt(req.query.page) || 1, 1);
-  const limit = Math.min(parseInt(req.query.limit) || 10, 50);
+ const limit = Math.min(
+    Math.max(parseInt(req.query.limit, 10) || 10, 1),
+    50
+);
   const sortSpec =
     req.query.sort === "latest"
       ? { createdAt: -1, _id: -1 }
